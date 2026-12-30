@@ -3,721 +3,2654 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PulseLookup — Vivek Pandey</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <title>RC Verification &amp; Digital Document Portal (Demo)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
   <style>
+    /* ==========================================================================
+       2. CSS DESIGN TOKENS
+       ========================================================================== */
     :root {
-      --bg-base: #070b14;
-      --bg-elevated: rgba(15, 23, 42, 0.72);
-      --bg-card: rgba(17, 26, 46, 0.78);
-      --bg-field: rgba(8, 13, 25, 0.72);
+      --bg-base: #070b12;
+      --bg-midnight: #0c1320;
+      --bg-ocean: #0f1c2e;
+      --bg-surface: rgba(16, 26, 42, 0.78);
+      --bg-surface-strong: rgba(12, 20, 34, 0.94);
+      --bg-input: rgba(7, 13, 24, 0.85);
       --border-subtle: rgba(148, 163, 184, 0.14);
-      --border-glow: rgba(34, 211, 238, 0.42);
-      --text-primary: #f8fafc;
+      --border-strong: rgba(148, 163, 184, 0.26);
+
+      --accent-cyan: #22d3ee;
+      --accent-cyan-soft: rgba(34, 211, 238, 0.14);
+      --accent-emerald: #10b981;
+      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
+      --accent-gold: #eab308;
+      --accent-amber: #f59e0b;
+      --accent-amber-soft: rgba(245, 158, 11, 0.14);
+      --accent-crimson: #ef4444;
+      --accent-crimson-soft: rgba(239, 68, 68, 0.14);
+
+      --text-primary: #f1f5f9;
       --text-secondary: #94a3b8;
       --text-muted: #64748b;
-      --accent-cyan: #22d3ee;
-      --accent-emerald: #10b981;
-      --accent-gold: #f59e0b;
-      --danger: #fb7185;
-      --shadow-xl: 0 24px 60px -15px rgba(0, 0, 0, 0.65);
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-xl: 20px;
+
+      --shadow-card: 0 18px 40px -18px rgba(0, 0, 0, 0.75);
+      --shadow-modal: 0 28px 70px -12px rgba(0, 0, 0, 0.85);
+      --transition-fast: 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      --transition-med: 260ms cubic-bezier(0.22, 1, 0.36, 1);
+
+      --sidebar-width: 264px;
+      --header-height: 70px;
+      --rc-charge: 50;
+      --initial-balance: 250;
     }
 
-    * {
+    body.compact-mode {
+      --radius-lg: 12px;
+      --radius-xl: 14px;
+    }
+
+    /* ==========================================================================
+       3. GLOBAL STYLING
+       ========================================================================== */
+    *, *::before, *::after {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
     }
 
-    body {
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg-base);
-      color: var(--text-primary);
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
-      line-height: 1.5;
-    }
-
-    /* Ambient Hydro-Slate Mesh Background */
-    .ambient-bg {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      overflow: hidden;
+    html, body {
+      height: 100%;
       background:
-        radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.11), transparent 42%),
-        radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.09), transparent 45%),
-        radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.07), transparent 50%),
-        var(--bg-base);
-    }
-
-    .grid-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background-image:
-        linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
-      background-size: 44px 44px;
-      mask-image: radial-gradient(ellipse at center, black 35%, transparent 82%);
-      pointer-events: none;
-    }
-
-    .app-shell {
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 36px 20px 64px;
-    }
-
-    /* Top Creator Signature Bar */
-    .creator-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 28px;
-      padding: 12px 18px;
-      border-radius: 999px;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid var(--border-subtle);
-      backdrop-filter: blur(14px);
-    }
-
-    .creator-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-    }
-
-    .creator-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
-      box-shadow: 0 0 12px var(--accent-cyan);
-    }
-
-    .creator-name {
-      font-weight: 700;
-      background: linear-gradient(90deg, #ffffff, var(--accent-cyan), var(--accent-gold));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      letter-spacing: 0.01em;
-    }
-
-    .status-pill {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.75rem;
-      color: var(--accent-emerald);
-      background: rgba(16, 185, 129, 0.1);
-      border: 1px solid rgba(16, 185, 129, 0.28);
-      padding: 4px 10px;
-      border-radius: 999px;
-    }
-
-    /* Hero & Search Card */
-    .hero-card {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-subtle);
-      border-radius: 24px;
-      padding: 34px 28px;
-      backdrop-filter: blur(18px);
-      box-shadow: var(--shadow-xl);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero-card::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: 10%;
-      right: 10%;
-      height: 1.5px;
-      background: linear-gradient(90deg, transparent, var(--accent-cyan), var(--accent-emerald), transparent);
-    }
-
-    .hero-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--accent-cyan);
-      margin-bottom: 10px;
-    }
-
-    .hero-title {
-      font-size: clamp(1.75rem, 4vw, 2.55rem);
-      font-weight: 800;
-      letter-spacing: -0.03em;
-      line-height: 1.15;
-      margin-bottom: 10px;
-    }
-
-    .hero-subtitle {
-      color: var(--text-secondary);
-      font-size: 0.98rem;
-      max-width: 620px;
-      margin-bottom: 26px;
-    }
-
-    .search-form {
-      display: flex;
-      gap: 12px;
-      align-items: stretch;
-      flex-wrap: wrap;
-    }
-
-    .input-wrap {
-      flex: 1 1 320px;
-      position: relative;
-      display: flex;
-      align-items: center;
-      background: var(--bg-field);
-      border: 1.5px solid var(--border-subtle);
-      border-radius: 16px;
-      padding: 0 16px;
-      transition: border-color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .input-wrap:focus-within {
-      border-color: var(--accent-cyan);
-      box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.14);
-    }
-
-    .country-prefix {
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 600;
-      font-size: 0.95rem;
-      color: var(--accent-gold);
-      padding-right: 12px;
-      margin-right: 12px;
-      border-right: 1px solid var(--border-subtle);
-      user-select: none;
-    }
-
-    .mobile-input {
-      width: 100%;
-      background: transparent;
-      border: none;
-      outline: none;
+        radial-gradient(circle at 12% 8%, rgba(34, 211, 238, 0.10), transparent 36%),
+        radial-gradient(circle at 88% 14%, rgba(16, 185, 129, 0.08), transparent 40%),
+        radial-gradient(circle at 50% 100%, rgba(245, 158, 11, 0.06), transparent 45%),
+        linear-gradient(180deg, var(--bg-base) 0%, var(--bg-midnight) 55%, var(--bg-ocean) 100%);
+      background-attachment: fixed;
       color: var(--text-primary);
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 1.12rem;
-      font-weight: 600;
-      letter-spacing: 0.14em;
-      padding: 16px 4px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .mobile-input::placeholder {
-      color: var(--text-muted);
-      letter-spacing: 0.04em;
-      font-weight: 400;
-      font-size: 0.95rem;
-    }
-
-    .digit-counter {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      margin-left: 8px;
-      user-select: none;
-    }
-
-    .digit-counter.valid {
-      color: var(--accent-emerald);
-      font-weight: 600;
-    }
-
-    .search-btn {
-      flex: 0 0 auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 0 28px;
-      min-height: 56px;
-      border: none;
-      border-radius: 16px;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.98rem;
-      font-weight: 700;
-      color: #041019;
-      background: linear-gradient(135deg, var(--accent-cyan) 0%, var(--accent-emerald) 100%);
-      cursor: pointer;
-      transition: transform 0.16s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-      box-shadow: 0 10px 28px -6px rgba(34, 211, 238, 0.45);
-    }
-
-    .search-btn:hover:not(:disabled) {
-      transform: translateY(-1px);
-      box-shadow: 0 14px 32px -6px rgba(34, 211, 238, 0.6);
-    }
-
-    .search-btn:active:not(:disabled) {
-      transform: translateY(0);
-    }
-
-    .search-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
-
-    .helper-row {
-      margin-top: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.82rem;
-      color: var(--text-muted);
-    }
-
-    .validation-msg {
-      color: var(--danger);
-      font-weight: 500;
-      min-height: 20px;
-    }
-
-    /* Results Area */
-    .results-section {
-      margin-top: 28px;
-    }
-
-    .results-meta {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-      padding: 0 4px;
-    }
-
-    .results-heading {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--text-primary);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .count-tag {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.78rem;
-      padding: 3px 10px;
-      border-radius: 999px;
-      background: rgba(34, 211, 238, 0.12);
-      color: var(--accent-cyan);
-      border: 1px solid rgba(34, 211, 238, 0.28);
-    }
-
-    .cards-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 20px;
-    }
-
-    /* When 2 or more records come, keep clean readable layout */
-    @media (min-width: 820px) {
-      .cards-grid.multi-col {
-        grid-template-columns: repeat(2, 1fr);
-      }
-    }
-
-    .record-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      border-radius: 22px;
-      padding: 24px;
-      backdrop-filter: blur(16px);
-      box-shadow: var(--shadow-xl);
-      transition: transform 0.22s ease, border-color 0.22s ease;
-      animation: fadeUp 0.32s ease both;
-    }
-
-    .record-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--border-glow);
-    }
-
-    @keyframes fadeUp {
-      from {
-        opacity: 0;
-        transform: translateY(10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .card-top {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 16px;
-      margin-bottom: 18px;
-      border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .record-index {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.74rem;
-      font-weight: 600;
-      color: var(--accent-gold);
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.28);
-      padding: 3px 9px;
-      border-radius: 8px;
-      display: inline-block;
-      margin-bottom: 6px;
-    }
-
-    .holder-name {
-      font-size: 1.25rem;
-      font-weight: 800;
+    h1, h2, h3, h4, .brand-title {
+      font-family: 'Manrope', 'Inter', sans-serif;
       letter-spacing: -0.02em;
-      color: var(--text-primary);
     }
 
-    .mobile-chip {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--accent-cyan);
-      background: rgba(34, 211, 238, 0.1);
-      border: 1px solid rgba(34, 211, 238, 0.25);
-      padding: 6px 12px;
-      border-radius: 12px;
+    .mono {
+      font-variant-numeric: tabular-nums;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
       white-space: nowrap;
     }
 
-    .info-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
+    /* ==========================================================================
+       4. COMPONENT STYLING
+       ========================================================================== */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+      width: 100%;
     }
 
-    .info-box {
-      background: var(--bg-field);
-      border: 1px solid rgba(148, 163, 184, 0.09);
-      border-radius: 14px;
-      padding: 12px 14px;
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background: var(--bg-surface-strong);
+      border-right: 1px solid var(--border-subtle);
+      backdrop-filter: blur(18px);
       display: flex;
       flex-direction: column;
-      gap: 5px;
-      position: relative;
+      z-index: 60;
+      transition: transform var(--transition-med), width var(--transition-med);
     }
 
-    .info-box.full-span {
-      grid-column: 1 / -1;
-    }
-
-    .info-label-row {
+    .sidebar-header {
+      height: var(--header-height);
+      padding: 0 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      border-bottom: 1px solid var(--border-subtle);
     }
 
-    .info-label {
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
     }
 
-    .copy-mini-btn {
-      background: transparent;
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      color: var(--text-secondary);
-      font-size: 0.7rem;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      padding: 2px 7px;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .copy-mini-btn:hover {
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(16, 185, 129, 0.22));
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      display: grid;
+      place-items: center;
       color: var(--accent-cyan);
-      border-color: var(--accent-cyan);
+      flex-shrink: 0;
     }
 
-    .copy-mini-btn.copied {
-      color: var(--accent-emerald);
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-amber);
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .nav-section-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 10px 12px 6px;
+    }
+
+    .nav-item {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-md);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .nav-item:hover {
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(34, 211, 238, 0.14), rgba(16, 185, 129, 0.06));
+      color: var(--text-primary);
+      border-color: rgba(34, 211, 238, 0.28);
+      font-weight: 600;
+    }
+
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 7px;
+      bottom: 7px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--accent-cyan);
+    }
+
+    .nav-item i, .nav-item svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      padding: 14px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .env-badge {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--accent-amber-soft);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      font-size: 11px;
+      line-height: 1.4;
+      color: #fde68a;
+    }
+
+    .env-badge strong {
+      display: block;
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      margin-bottom: 2px;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.72);
+      backdrop-filter: blur(4px);
+      z-index: 55;
+    }
+
+    .sidebar-backdrop.open {
+      display: block;
+    }
+
+    /* Main Workspace */
+    .main-shell {
+      flex: 1;
+      margin-left: var(--sidebar-width);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      transition: margin-left var(--transition-med);
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      height: var(--header-height);
+      padding: 0 24px;
+      background: rgba(9, 15, 27, 0.82);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      z-index: 40;
+    }
+
+    .topbar-left, .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .clock-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .clock-chip strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .wallet-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      background: var(--accent-emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      color: #a7f3d0;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--transition-fast), border-color var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .wallet-pill:hover {
+      transform: translateY(-1px);
       border-color: var(--accent-emerald);
     }
 
-    .info-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.88rem;
-      color: var(--text-primary);
-      word-break: break-word;
-    }
-
-    .info-value.empty-val {
-      color: var(--text-muted);
-      font-style: italic;
-    }
-
-    /* Loading & Not Found State */
-    .state-card {
-      background: var(--bg-card);
+    .icon-btn {
+      position: relative;
+      width: 38px;
+      height: 38px;
+      border-radius: var(--radius-md);
       border: 1px solid var(--border-subtle);
-      border-radius: 22px;
-      padding: 46px 24px;
-      text-align: center;
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: color var(--transition-fast), border-color var(--transition-fast), background var(--transition-fast);
+    }
+
+    .icon-btn:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: rgba(30, 41, 59, 0.85);
+    }
+
+    .notif-dot {
+      position: absolute;
+      top: 7px;
+      right: 8px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-cyan);
+    }
+
+    .demo-avatar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 6px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .avatar-circle {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+      color: #041018;
+      font-size: 11px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+    }
+
+    /* Content Area */
+    .content-area {
+      flex: 1;
+      padding: 24px;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .view-section {
+      display: none;
+      animation: viewFade var(--transition-med) ease;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    @keyframes viewFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .page-subtitle {
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Glass Cards */
+    .glass-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-card);
       backdrop-filter: blur(16px);
-      box-shadow: var(--shadow-xl);
-      animation: fadeUp 0.28s ease both;
+      padding: 20px;
+      transition: border-color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    body.compact-mode .glass-card {
+      padding: 14px;
+    }
+
+    .glass-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .stat-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(34, 211, 238, 0.35);
+    }
+
+    .stat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-md);
+      display: grid;
+      place-items: center;
+      background: var(--accent-cyan-soft);
+      color: var(--accent-cyan);
+    }
+
+    .stat-icon.emerald { background: var(--accent-emerald-soft); color: var(--accent-emerald); }
+    .stat-icon.crimson { background: var(--accent-crimson-soft); color: var(--accent-crimson); }
+    .stat-icon.gold { background: var(--accent-amber-soft); color: var(--accent-gold); }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+    }
+
+    .stat-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Bento Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .grid-overview {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: 'Manrope', 'Inter', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast), opacity var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-cyan), #06b6d4);
+      color: #031018;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+    }
+
+    .btn-emerald {
+      background: linear-gradient(135deg, var(--accent-emerald), #059669);
+      color: #03140e;
+    }
+
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(51, 65, 85, 0.9);
+    }
+
+    .btn-danger-outline {
+      background: var(--accent-crimson-soft);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    /* Inputs */
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+
+    .field-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .input-control, .select-control {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+      transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .input-control.plate-input {
+      flex: 1;
+      min-width: 210px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .input-control:focus, .select-control:focus {
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.14);
+    }
+
+    .field-error {
+      font-size: 12.5px;
+      color: #fca5a5;
+      min-height: 18px;
+    }
+
+    /* Simulated Error Panel */
+    .sim-error-panel {
+      margin-top: 18px;
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: linear-gradient(135deg, rgba(127, 29, 29, 0.36), rgba(30, 12, 18, 0.78));
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sim-error-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .sim-error-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.22);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sim-error-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fee2e2;
+    }
+
+    .sim-error-desc {
+      font-size: 13.5px;
+      color: #fecaca;
+    }
+
+    .sim-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(248, 113, 113, 0.22);
+      font-size: 12px;
+    }
+
+    .sim-meta-item span {
+      display: block;
+      color: #fca5a5;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .sim-meta-item strong {
+      color: #ffffff;
+    }
+
+    /* Pill / Status Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-cyan { background: var(--accent-cyan-soft); color: var(--accent-cyan); border: 1px solid rgba(34, 211, 238, 0.28); }
+    .badge-emerald { background: var(--accent-emerald-soft); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-amber { background: var(--accent-amber-soft); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.32); }
+    .badge-crimson { background: var(--accent-crimson-soft); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 13px;
+    }
+
+    body.compact-mode th,
+    body.compact-mode td {
+      padding: 8px 10px;
+    }
+
+    th {
+      background: rgba(15, 23, 42, 0.92);
+      color: var(--text-secondary);
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(30, 41, 59, 0.45);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .toolbar-filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .toolbar-filters .input-control,
+    .toolbar-filters .select-control {
+      width: auto;
+      min-width: 170px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .empty-state {
+      padding: 36px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Loading Skeleton / Spinner */
+    .loading-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 18px;
+      border-radius: var(--radius-lg);
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-subtle);
+      margin-top: 16px;
     }
 
     .spinner {
-      width: 44px;
-      height: 44px;
-      margin: 0 auto 16px;
-      border-radius: 50%;
-      border: 3px solid rgba(34, 211, 238, 0.16);
+      width: 22px;
+      height: 22px;
+      border: 3px solid rgba(34, 211, 238, 0.22);
       border-top-color: var(--accent-cyan);
-      animation: spin 0.85s linear infinite;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
     }
 
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
 
-    .not-found-badge {
-      width: 54px;
-      height: 54px;
-      margin: 0 auto 14px;
-      border-radius: 16px;
-      display: grid;
-      place-items: center;
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: var(--accent-gold);
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.3);
+    /* Activity List */
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
 
-    .not-found-title {
-      font-size: 1.4rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
+    .activity-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(9, 15, 27, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.09);
+    }
+
+    .activity-main strong {
+      display: block;
+      font-size: 13px;
       color: var(--text-primary);
     }
 
-    .not-found-sub {
-      color: var(--text-secondary);
-      font-size: 0.92rem;
-      max-width: 440px;
-      margin: 0 auto;
-    }
-
-    /* Footer */
-    .footer-credit {
-      margin-top: 44px;
-      text-align: center;
-      font-size: 0.85rem;
+    .activity-main span {
+      font-size: 11.5px;
       color: var(--text-muted);
     }
 
-    .footer-credit strong {
+    /* Quick Actions */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    /* Receipt Preview */
+    .receipt-sheet {
+      position: relative;
+      background: #0d1626;
+      border: 1px solid rgba(234, 179, 8, 0.35);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    .receipt-watermark {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      color: rgba(234, 179, 8, 0.07);
+      transform: rotate(-20deg);
+      text-align: center;
+      user-select: none;
+    }
+
+    .receipt-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0;
+    }
+
+    .receipt-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: rgba(7, 12, 22, 0.75);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .receipt-item span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .receipt-item strong {
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    /* Preset Chips */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      padding: 9px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
       color: var(--text-primary);
       font-weight: 700;
+      cursor: pointer;
+    }
+
+    .preset-btn.active {
+      border-color: var(--accent-cyan);
+      background: var(--accent-cyan-soft);
+      color: var(--accent-cyan);
+    }
+
+    .qr-demo-box {
+      padding: 16px;
+      border-radius: var(--radius-lg);
+      border: 1px dashed rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.06);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .qr-matrix {
+      width: 112px;
+      height: 112px;
+      border-radius: 10px;
+      background:
+        repeating-linear-gradient(90deg, #f8fafc 0 8px, #0f172a 8px 14px),
+        repeating-linear-gradient(0deg, #f8fafc 0 8px, #0f172a 8px 14px);
+      background-blend-mode: difference;
+      border: 6px solid #f8fafc;
+      opacity: 0.85;
+    }
+
+    /* Switch */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .switch-row:last-child { border-bottom: none; }
+
+    .switch-row strong { display: block; font-size: 13.5px; }
+    .switch-row span { font-size: 12px; color: var(--text-muted); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 14, 0.78);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--bg-surface-strong);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-modal);
+      padding: 22px;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      flex-wrap: wrap;
+    }
+
+    /* Toast Container */
+    .toast-stack {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 140;
+      max-width: 360px;
+      width: calc(100% - 36px);
+      pointer-events: none;
+    }
+
+    .toast {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: rgba(11, 18, 32, 0.96);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-modal);
+      font-size: 13px;
+      color: var(--text-primary);
+      animation: viewFade var(--transition-fast) ease;
+    }
+
+    .toast.success { border-color: rgba(16, 185, 129, 0.5); }
+    .toast.error { border-color: rgba(239, 68, 68, 0.55); }
+    .toast.warning { border-color: rgba(245, 158, 11, 0.55); }
+    .toast.info { border-color: rgba(34, 211, 238, 0.55); }
+
+    /* Mandatory Hindi Disclaimer Footer */
+    .disclaimer-footer {
+      margin-top: 28px;
+      padding: 18px 20px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(135deg, rgba(120, 53, 15, 0.25), rgba(30, 20, 8, 0.85));
+      border: 1px solid rgba(245, 158, 11, 0.52);
+      color: #fef3c7;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .disclaimer-footer strong {
+      color: var(--accent-gold);
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-bottom-nav {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      background: rgba(9, 15, 27, 0.95);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border-subtle);
+      z-index: 45;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .mobile-bottom-nav button {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 6px;
+    }
+
+    .mobile-bottom-nav button.active {
+      color: var(--accent-cyan);
+    }
+
+    /* ==========================================================================
+       5. RESPONSIVE MEDIA QUERIES
+       ========================================================================== */
+    @media (max-width: 1120px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-overview, .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 860px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-shell { margin-left: 0; padding-bottom: 72px; }
+      .mobile-bottom-nav { display: flex; }
+      .clock-chip { display: none; }
+      .demo-avatar span:last-child { display: none; }
+      .topbar { padding: 0 14px; }
+      .content-area { padding: 16px 14px; }
+    }
+
+    @media (max-width: 540px) {
+      .stats-grid { grid-template-columns: 1fr; }
+      .receipt-grid { grid-template-columns: 1fr; }
+      .quick-actions { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+
+    @media print {
+      .sidebar, .topbar, .mobile-bottom-nav, .modal-backdrop, .toast-stack, .no-print {
+        display: none !important;
+      }
+      .main-shell { margin-left: 0 !important; }
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .receipt-sheet { background: #ffffff !important; color: #0f172a !important; border-color: #334155 !important; }
     }
   </style>
 </head>
 <body>
-  <div class="ambient-bg"></div>
-  <div class="grid-overlay"></div>
+  <!-- ========================================================================
+       6. APPLICATION MARKUP
+       ======================================================================== -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
-  <main class="app-shell">
-    <!-- Top Signature Bar -->
-    <header class="creator-bar">
-      <div class="creator-badge">
-        <span class="creator-dot"></span>
-        <span>Curated &amp; Built by <strong class="creator-name">Vivek Pandey</strong></span>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Sidebar Navigation">
+      <div class="sidebar-header">
+        <div class="brand-lockup">
+          <div class="brand-logo" aria-hidden="true">
+            <i data-lucide="shield-check"></i>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">RC Document Portal</span>
+            <span class="brand-tag">Demo Simulation</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="closeSidebarBtn" type="button" aria-label="Close sidebar">
+          <i data-lucide="x"></i>
+        </button>
       </div>
-      <span class="status-pill">10-DIGIT LIVE LOOKUP • 15S TIMEOUT</span>
-    </header>
 
-    <!-- Main Search Hero -->
-    <section class="hero-card">
-      <div class="hero-kicker">Precision Number Intelligence</div>
-      <h1 class="hero-title">Mobile Number Lookup</h1>
-      <p class="hero-subtitle">
-        10-digit mobile number enter kijiye aur clean subscriber records turant dekhiye.
-      </p>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <div class="nav-section-label">Workspace</div>
+        <button class="nav-item active" data-route="overview" type="button">
+          <i data-lucide="layout-dashboard"></i><span>Overview</span>
+        </button>
+        <button class="nav-item" data-route="rc-search" type="button">
+          <i data-lucide="search"></i><span>RC Search</span>
+        </button>
+        <button class="nav-item" data-route="vehicle-status" type="button">
+          <i data-lucide="car"></i><span>Vehicle Status</span>
+        </button>
+        <button class="nav-item" data-route="challan-check" type="button">
+          <i data-lucide="file-warning"></i><span>Challan Check</span>
+        </button>
+        <button class="nav-item" data-route="fitness-check" type="button">
+          <i data-lucide="clipboard-check"></i><span>Fitness Check</span>
+        </button>
 
-      <form id="lookupForm" class="search-form" novalidate>
-        <div class="input-wrap">
-          <span class="country-prefix">+91</span>
-          <input
-            id="mobileInput"
-            class="mobile-input"
-            type="tel"
-            inputmode="numeric"
-            maxlength="10"
-            placeholder="Enter 10-digit mobile number"
-            autocomplete="off"
-            aria-label="10-digit mobile number"
-          />
-          <span id="digitCounter" class="digit-counter">0/10</span>
+        <div class="nav-section-label">Finance &amp; Records</div>
+        <button class="nav-item" data-route="wallet" type="button">
+          <i data-lucide="wallet"></i><span>Wallet</span>
+        </button>
+        <button class="nav-item" data-route="transactions" type="button">
+          <i data-lucide="arrow-left-right"></i><span>Transactions</span>
+        </button>
+        <button class="nav-item" data-route="search-history" type="button">
+          <i data-lucide="history"></i><span>Search History</span>
+        </button>
+        <button class="nav-item" data-route="receipts" type="button">
+          <i data-lucide="receipt"></i><span>Receipts</span>
+        </button>
+
+        <div class="nav-section-label">System</div>
+        <button class="nav-item" data-route="settings" type="button">
+          <i data-lucide="settings"></i><span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="env-badge">
+          <strong>Demo Environment</strong>
+          No live RTO connection, no real APIs, and no real payments.
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Shell -->
+    <div class="main-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn" id="toggleSidebarBtn" type="button" aria-label="Toggle sidebar">
+            <i data-lucide="menu"></i>
+          </button>
+          <div class="clock-chip" aria-live="off">
+            <i data-lucide="calendar" style="width:14px;height:14px;color:var(--accent-cyan);"></i>
+            <span id="currentDateText">--</span>
+            <span>•</span>
+            <strong class="mono" id="liveClockText">--:--:--</strong>
+          </div>
         </div>
 
-        <button id="searchBtn" class="search-btn" type="submit">
-          <span id="btnLabel">Search Number</span>
-        </button>
-      </form>
+        <div class="topbar-right">
+          <button class="wallet-pill" id="headerWalletBtn" type="button" title="Open Wallet">
+            <i data-lucide="wallet" style="width:15px;height:15px;"></i>
+            <span class="mono" id="headerBalanceText">₹0</span>
+          </button>
 
-      <div class="helper-row">
-        <span id="validationMsg" class="validation-msg"></span>
-        <span>Sirf 10 digits allowed • Auto-timeout at 15s</span>
+          <button class="icon-btn" id="notificationsBtn" type="button" aria-label="Demo notifications">
+            <i data-lucide="bell"></i>
+            <span class="notif-dot" id="notifDot"></span>
+          </button>
+
+          <div class="demo-avatar" title="Anonymous Demo Session">
+            <div class="avatar-circle">DM</div>
+            <span>Demo Session</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Views -->
+      <main class="content-area">
+        <!-- 1. OVERVIEW -->
+        <section class="view-section active" id="view-overview" aria-label="Overview">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Dashboard Overview</h1>
+              <p class="page-subtitle">Client-side simulation metrics • Stored locally in your browser</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <button class="btn btn-emerald" id="openAddBalanceBtn" type="button">
+                <i data-lucide="plus-circle"></i>Add Balance
+              </button>
+              <button class="btn btn-primary" data-goto="rc-search" type="button">
+                <i data-lucide="search"></i>Search RC (₹50)
+              </button>
+            </div>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-top"><span>Total Searches</span><div class="stat-icon"><i data-lucide="search"></i></div></div>
+              <div class="stat-value mono" id="statTotalSearches">0</div>
+              <div class="stat-meta">Simulated lookups this session</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Successful Demo Requests</span><div class="stat-icon emerald"><i data-lucide="check-circle-2"></i></div></div>
+              <div class="stat-value mono" id="statSuccessRequests">0</div>
+              <div class="stat-meta">Simulated top-ups &amp; refunds</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Failed Requests</span><div class="stat-icon crimson"><i data-lucide="alert-triangle"></i></div></div>
+              <div class="stat-value mono" id="statFailedRequests">0</div>
+              <div class="stat-meta">Simulated verification failures</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Available Wallet Balance</span><div class="stat-icon emerald"><i data-lucide="wallet"></i></div></div>
+              <div class="stat-value mono" id="statWalletBalance">₹0</div>
+              <div class="stat-meta">Demo INR balance</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Total Transactions</span><div class="stat-icon"><i data-lucide="arrow-left-right"></i></div></div>
+              <div class="stat-value mono" id="statTotalTransactions">0</div>
+              <div class="stat-meta">Completed demo entries</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>RC Service Charge</span><div class="stat-icon gold"><i data-lucide="indian-rupee"></i></div></div>
+              <div class="stat-value mono">₹50</div>
+              <div class="stat-meta">Per simulated RC request</div>
+            </div>
+          </div>
+
+          <div class="grid-overview">
+            <div class="stack">
+              <div class="glass-card">
+                <h2 class="section-title"><i data-lucide="bar-chart-3" style="color:var(--accent-cyan);"></i>Session Activity Overview</h2>
+                <div style="height:230px;position:relative;">
+                  <canvas id="activityChart"></canvas>
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                  <h2 class="section-title" style="margin-bottom:0;"><i data-lucide="activity" style="color:var(--accent-emerald);"></i>Recent Activity</h2>
+                  <button class="btn btn-secondary btn-sm" data-goto="search-history" type="button">View All</button>
+                </div>
+                <div class="activity-list" id="overviewRecentActivity"></div>
+              </div>
+            </div>
+
+            <div class="stack">
+              <div class="glass-card">
+                <h2 class="section-title"><i data-lucide="server-off" style="color:var(--accent-amber);"></i>System Status</h2>
+                <div class="badge badge-amber" style="margin-bottom:10px;">DEMO ENVIRONMENT – NO LIVE RTO CONNECTION</div>
+                <p style="font-size:13px;color:var(--text-secondary);">
+                  All searches, wallet deductions, refunds, and receipts are simulated in JavaScript. No government servers or payment gateways are contacted.
+                </p>
+              </div>
+
+              <div class="glass-card">
+                <h2 class="section-title"><i data-lucide="sparkles" style="color:var(--accent-gold);"></i>Service Pricing Plan</h2>
+                <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:8px;">
+                  <strong style="font-size:16px;">Demo RC Lookup Tier</strong>
+                  <span class="mono" style="font-size:20px;font-weight:800;color:var(--accent-gold);">₹50 / RC</span>
+                </div>
+                <p style="font-size:12.5px;color:var(--text-secondary);margin-bottom:14px;">
+                  Simulated deduction from your local demo wallet with instant demo refund support if a simulated lookup fails.
+                </p>
+                <div class="quick-actions">
+                  <button class="btn btn-emerald btn-sm" id="overviewTopupBtn" type="button">Add Demo Balance</button>
+                  <button class="btn btn-secondary btn-sm" data-goto="receipts" type="button">Demo Receipts</button>
+                </div>
+              </div>
+
+              <div class="glass-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                  <h2 class="section-title" style="margin-bottom:0;"><i data-lucide="receipt" style="color:var(--accent-cyan);"></i>Recent Transactions</h2>
+                  <button class="btn btn-secondary btn-sm" data-goto="transactions" type="button">Ledger</button>
+                </div>
+                <div class="activity-list" id="overviewRecentTx"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. RC SEARCH -->
+        <section class="view-section" id="view-rc-search" aria-label="RC Search">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Vehicle RC Search</h1>
+              <p class="page-subtitle">Simulated RC verification • Service charge: <strong class="mono" style="color:var(--accent-gold);">₹50</strong> per request</p>
+            </div>
+            <button class="btn btn-emerald" id="rcSearchTopupBtn" type="button">
+              <i data-lucide="plus-circle"></i>Add Balance
+            </button>
+          </div>
+
+          <div class="glass-card">
+            <form id="rcSearchForm" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="rcPlateInput">Vehicle Registration Number (Example: GJ01AB1234)</label>
+                <div class="input-row">
+                  <input
+                    id="rcPlateInput"
+                    class="input-control plate-input"
+                    type="text"
+                    maxlength="12"
+                    placeholder="GJ01AB1234"
+                    autocomplete="off"
+                  />
+                  <button class="btn btn-secondary" id="rcClearBtn" type="button">Clear</button>
+                  <button class="btn btn-primary" id="rcSubmitBtn" type="submit">
+                    <i data-lucide="search"></i>Search RC (₹50)
+                  </button>
+                </div>
+                <div class="field-error" id="rcValidationMsg"></div>
+              </div>
+            </form>
+
+            <div id="rcSearchFeedback"></div>
+          </div>
+        </section>
+
+        <!-- 3. VEHICLE STATUS -->
+        <section class="view-section" id="view-vehicle-status" aria-label="Vehicle Status">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Vehicle Status</h1>
+              <p class="page-subtitle">Client-side registration status simulation (Demo only)</p>
+            </div>
+          </div>
+          <div class="glass-card">
+            <form id="statusForm" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="statusPlateInput">Registration Number</label>
+                <div class="input-row">
+                  <input id="statusPlateInput" class="input-control plate-input" type="text" maxlength="12" placeholder="MH12DE3456" />
+                  <button class="btn btn-primary" type="submit"><i data-lucide="radar"></i>Simulate Status Check</button>
+                </div>
+                <div class="field-error" id="statusValidationMsg"></div>
+              </div>
+            </form>
+            <div id="statusResultArea"></div>
+          </div>
+        </section>
+
+        <!-- 4. CHALLAN CHECK -->
+        <section class="view-section" id="view-challan-check" aria-label="Challan Check">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Challan Check</h1>
+              <p class="page-subtitle">No actual traffic challan database is accessed in this demo</p>
+            </div>
+          </div>
+          <div class="glass-card">
+            <form id="challanForm" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="challanPlateInput">Vehicle Number</label>
+                <div class="input-row">
+                  <input id="challanPlateInput" class="input-control plate-input" type="text" maxlength="12" placeholder="DL01CA9988" />
+                  <button class="btn btn-primary" type="submit"><i data-lucide="shield-alert"></i>Simulate Check</button>
+                </div>
+                <div class="field-error" id="challanValidationMsg"></div>
+              </div>
+            </form>
+            <div id="challanResultArea"></div>
+          </div>
+        </section>
+
+        <!-- 5. FITNESS CHECK -->
+        <section class="view-section" id="view-fitness-check" aria-label="Fitness Check">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Fitness Check</h1>
+              <p class="page-subtitle">Simulated vehicle fitness verification • No live records</p>
+            </div>
+          </div>
+          <div class="glass-card">
+            <form id="fitnessForm" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="fitnessPlateInput">Registration Number</label>
+                <div class="input-row">
+                  <input id="fitnessPlateInput" class="input-control plate-input" type="text" maxlength="12" placeholder="KA03MN4321" />
+                  <button class="btn btn-primary" type="submit"><i data-lucide="file-check-2"></i>Simulate Check</button>
+                </div>
+                <div class="field-error" id="fitnessValidationMsg"></div>
+              </div>
+            </form>
+            <div id="fitnessResultArea"></div>
+          </div>
+        </section>
+
+        <!-- 6. WALLET -->
+        <section class="view-section" id="view-wallet" aria-label="Wallet">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Demo Wallet</h1>
+              <p class="page-subtitle">Fintech-style local balance ledger • Per-RC charge: ₹50</p>
+            </div>
+            <button class="btn btn-emerald" id="walletAddBtn" type="button">
+              <i data-lucide="plus"></i>Add Balance
+            </button>
+          </div>
+
+          <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));">
+            <div class="stat-card">
+              <div class="stat-top"><span>Current Demo Balance</span><div class="stat-icon emerald"><i data-lucide="wallet"></i></div></div>
+              <div class="stat-value mono" id="walletCurrentBalance">₹0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Total Demo Credits</span><div class="stat-icon"><i data-lucide="arrow-down-left"></i></div></div>
+              <div class="stat-value mono" id="walletTotalCredits">₹0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Total Simulated Charges</span><div class="stat-icon crimson"><i data-lucide="arrow-up-right"></i></div></div>
+              <div class="stat-value mono" id="walletTotalCharges">₹0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top"><span>Total Simulated Refunds</span><div class="stat-icon gold"><i data-lucide="rotate-ccw"></i></div></div>
+              <div class="stat-value mono" id="walletTotalRefunds">₹0</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. TRANSACTIONS -->
+        <section class="view-section" id="view-transactions" aria-label="Transactions">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Transaction History</h1>
+              <p class="page-subtitle">Complete log of simulated top-ups, RC charges, and refunds</p>
+            </div>
+          </div>
+
+          <div class="glass-card">
+            <div class="toolbar">
+              <div class="toolbar-filters">
+                <input class="input-control" id="txSearchInput" type="search" placeholder="Search TX ID or description..." />
+                <select class="select-control" id="txTypeFilter">
+                  <option value="ALL">All Types</option>
+                  <option value="Demo Top-up">Demo Top-up</option>
+                  <option value="RC Service Charge">RC Service Charge</option>
+                  <option value="Demo Refund">Demo Refund</option>
+                </select>
+                <select class="select-control" id="txStatusFilter">
+                  <option value="ALL">All Statuses</option>
+                  <option value="SIMULATED">SIMULATED</option>
+                  <option value="REFUNDED">REFUNDED</option>
+                </select>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="txSortBtn" type="button">
+                <i data-lucide="arrow-up-down"></i>Sort: Newest
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Transaction ID</th>
+                    <th>Date &amp; Time</th>
+                    <th>Type</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Prev Balance</th>
+                    <th>Updated Balance</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="transactionsTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. SEARCH HISTORY -->
+        <section class="view-section" id="view-search-history" aria-label="Search History">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Search History</h1>
+              <p class="page-subtitle">Session-persisted simulated lookup log</p>
+            </div>
+            <button class="btn btn-danger-outline btn-sm" id="clearHistoryBtn" type="button">
+              <i data-lucide="trash-2"></i>Clear History
+            </button>
+          </div>
+
+          <div class="glass-card">
+            <div class="toolbar">
+              <div class="toolbar-filters">
+                <input class="input-control" id="historyPlateSearch" type="search" placeholder="Filter by registration no..." />
+                <select class="select-control" id="historyCategoryFilter">
+                  <option value="ALL">All Categories</option>
+                  <option value="RC Search">RC Search</option>
+                  <option value="Vehicle Status">Vehicle Status</option>
+                  <option value="Challan Check">Challan Check</option>
+                  <option value="Fitness Check">Fitness Check</option>
+                </select>
+                <select class="select-control" id="historyStatusFilter">
+                  <option value="ALL">All Outcomes</option>
+                  <option value="DEMO FAILED">DEMO FAILED</option>
+                  <option value="DEMO RESULT">DEMO RESULT</option>
+                </select>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="historySortBtn" type="button">
+                <i data-lucide="arrow-up-down"></i>Sort: Newest
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Registration No</th>
+                    <th>Timestamp</th>
+                    <th>Category</th>
+                    <th>Demo Outcome</th>
+                    <th>Charge</th>
+                    <th>Tx Reference</th>
+                    <th>Copy</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. RECEIPTS -->
+        <section class="view-section" id="view-receipts" aria-label="Receipts">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Demo Receipts &amp; Invoices</h1>
+              <p class="page-subtitle">DEMO RECEIPT – NOT VALID AS PROOF OF PAYMENT</p>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;" class="no-print">
+              <button class="btn btn-secondary" id="copyReceiptNumBtn" type="button">
+                <i data-lucide="copy"></i>Copy Receipt #
+              </button>
+              <button class="btn btn-secondary" id="printReceiptBtn" type="button">
+                <i data-lucide="printer"></i>Print
+              </button>
+              <button class="btn btn-primary" id="downloadReceiptPdfBtn" type="button">
+                <i data-lucide="download"></i>Download PDF
+              </button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="glass-card">
+              <h2 class="section-title">Select Demo Transaction</h2>
+              <div class="field-group">
+                <label class="field-label" for="receiptTxSelect">Transactions</label>
+                <select class="select-control" id="receiptTxSelect"></select>
+              </div>
+              <p style="font-size:12.5px;color:var(--text-secondary);">
+                Receipts are generated strictly from client-side demo transactions and carry a prominent non-official watermark.
+              </p>
+            </div>
+
+            <div class="receipt-sheet" id="receiptPreviewSheet">
+              <div class="receipt-watermark">DEMO DOCUMENT</div>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative;">
+                <div>
+                  <div class="badge badge-amber" style="margin-bottom:6px;">DEMO RECEIPT – NOT VALID AS PROOF OF PAYMENT</div>
+                  <h3 style="font-size:18px;font-weight:800;">RC Document Portal (Demo)</h3>
+                </div>
+                <div class="mono" style="text-align:right;font-size:12.5px;color:var(--accent-cyan);" id="rcptNumber">--</div>
+              </div>
+
+              <div class="receipt-grid" style="position:relative;">
+                <div class="receipt-item"><span>Date &amp; Time</span><strong class="mono" id="rcptDate">--</strong></div>
+                <div class="receipt-item"><span>Transaction ID</span><strong class="mono" id="rcptTxId">--</strong></div>
+                <div class="receipt-item"><span>Service</span><strong id="rcptService">--</strong></div>
+                <div class="receipt-item"><span>Amount</span><strong class="mono" id="rcptAmount">--</strong></div>
+                <div class="receipt-item"><span>Payment Method</span><strong>Demo Wallet</strong></div>
+                <div class="receipt-item"><span>Status</span><strong id="rcptStatus">SIMULATED</strong></div>
+                <div class="receipt-item"><span>Previous Balance</span><strong class="mono" id="rcptPrevBal">--</strong></div>
+                <div class="receipt-item"><span>Updated Balance</span><strong class="mono" id="rcptNewBal">--</strong></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. SETTINGS -->
+        <section class="view-section" id="view-settings" aria-label="Settings">
+          <div class="page-header">
+            <div>
+              <h1 class="page-title">Settings &amp; Persistence</h1>
+              <p class="page-subtitle">Demo data is stored locally in your browser via localStorage</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="glass-card">
+              <h2 class="section-title">Preferences</h2>
+              <div class="switch-row">
+                <div><strong>Sound Effects</strong><span>Subtle WebAudio feedback on actions</span></div>
+                <input type="checkbox" id="prefSound" />
+              </div>
+              <div class="switch-row">
+                <div><strong>Reduced Motion</strong><span>Minimize animations and transitions</span></div>
+                <input type="checkbox" id="prefReducedMotion" />
+              </div>
+              <div class="switch-row">
+                <div><strong>Notifications</strong><span>Show toast alerts for demo events</span></div>
+                <input type="checkbox" id="prefNotifications" checked />
+              </div>
+              <div class="switch-row">
+                <div><strong>Compact Table Mode</strong><span>Tighter padding in ledger tables</span></div>
+                <input type="checkbox" id="prefCompactTable" />
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <h2 class="section-title">Demo Data Controls</h2>
+              <p style="font-size:13px;color:var(--text-secondary);margin-bottom:14px;">
+                All actions below require confirmation before modifying local browser storage.
+              </p>
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <button class="btn btn-secondary" data-reset-action="wallet" type="button">Reset Wallet to Initial Balance (₹250)</button>
+                <button class="btn btn-secondary" data-reset-action="transactions" type="button">Reset Transaction History</button>
+                <button class="btn btn-secondary" data-reset-action="history" type="button">Reset Search History</button>
+                <button class="btn btn-secondary" data-reset-action="stats" type="button">Reset Dashboard Statistics</button>
+                <button class="btn btn-danger-outline" data-reset-action="all" type="button">Clear All Demo Data (Complete Reset)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 23. MANDATORY HINDI DISCLAIMER FOOTER -->
+        <footer class="disclaimer-footer" role="contentinfo">
+          <strong>महत्वपूर्ण सूचना:</strong> इस वेबसाइट का उपयोग अपनी जिम्मेदारी पर करें। यह केवल एक डेमो एवं सिमुलेशन पोर्टल है, इसका किसी सरकारी विभाग, परिवहन विभाग या RTO से कोई आधिकारिक संबंध नहीं है। यहां दिखाई जाने वाली सभी जानकारी, सर्च रिजल्ट, ट्रांजैक्शन और रसीदें केवल प्रदर्शन के उद्देश्य से हैं। RC बुक का चार्ज समय-समय पर कम या ज्यादा होता रहता है। किसी भी वास्तविक भुगतान या सरकारी दस्तावेज के लिए संबंधित आधिकारिक विभाग से पुष्टि अवश्य करें।
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Mobile Quick Navigation">
+    <button class="active" data-route="overview" type="button"><i data-lucide="layout-dashboard"></i><span>Home</span></button>
+    <button data-route="rc-search" type="button"><i data-lucide="search"></i><span>RC Search</span></button>
+    <button data-route="wallet" type="button"><i data-lucide="wallet"></i><span>Wallet</span></button>
+    <button data-route="receipts" type="button"><i data-lucide="receipt"></i><span>Receipts</span></button>
+    <button data-route="settings" type="button"><i data-lucide="settings"></i><span>Settings</span></button>
+  </nav>
+
+  <!-- Add Balance Modal -->
+  <div class="modal-backdrop" id="addBalanceModal" role="dialog" aria-modal="true" aria-labelledby="addBalanceTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="addBalanceTitle" style="font-size:18px;font-weight:800;">Add Demo Balance</h2>
+        <button class="icon-btn" id="closeAddBalanceBtn" type="button" aria-label="Close modal"><i data-lucide="x"></i></button>
       </div>
-    </section>
 
-    <!-- Dynamic Output Area -->
-    <section id="resultsSection" class="results-section" aria-live="polite"></section>
+      <div class="preset-grid" id="presetGrid">
+        <button class="preset-btn" data-amt="100" type="button">₹100</button>
+        <button class="preset-btn" data-amt="200" type="button">₹200</button>
+        <button class="preset-btn active" data-amt="500" type="button">₹500</button>
+        <button class="preset-btn" data-amt="1000" type="button">₹1,000</button>
+        <button class="preset-btn" data-amt="2000" type="button">₹2,000</button>
+        <button class="preset-btn" data-amt="custom" type="button">Custom</button>
+      </div>
 
-    <!-- Footer Signature -->
-    <footer class="footer-credit">
-      Designed &amp; Engineered by <strong>Vivek Pandey</strong>
-    </footer>
-  </main>
+      <div class="field-group">
+        <label class="field-label" for="topupAmountInput">Amount (INR)</label>
+        <input class="input-control mono" id="topupAmountInput" type="number" min="1" max="50000" value="500" />
+      </div>
+
+      <div class="qr-demo-box">
+        <div class="badge badge-amber">DEMO QR – NOT PAYABLE</div>
+        <div class="qr-matrix" aria-hidden="true"></div>
+        <span style="font-size:12px;color:var(--text-secondary);">Non-functional visual placeholder only. No real UPI payment is initiated.</span>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelAddBalanceBtn" type="button">Cancel</button>
+        <button class="btn btn-emerald" id="simulateTopupBtn" type="button">Simulate Balance Addition</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation / Transaction Detail Modal -->
+  <div class="modal-backdrop" id="genericModal" role="dialog" aria-modal="true" aria-labelledby="genericModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="genericModalTitle" style="font-size:18px;font-weight:800;">Confirm Action</h2>
+        <button class="icon-btn" id="closeGenericModalBtn" type="button" aria-label="Close modal"><i data-lucide="x"></i></button>
+      </div>
+      <div id="genericModalBody" style="font-size:13.5px;color:var(--text-secondary);"></div>
+      <div class="modal-footer" id="genericModalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
 
   <script>
-    const API_BASE = "https://hideme.eu.org/lookup";
-    const API_KEY = "mk-4px4ohkcxybb";
-    const TIMEOUT_MS = 15000;
+    /* ========================================================================
+       7–17. CENTRALIZED STATE, SIMULATION, STORAGE, UI & INITIALIZATION
+       ======================================================================== */
+    const STORAGE_KEY = "rc_demo_portal_state_v1";
+    const RC_CHARGE = 50;
+    const INITIAL_BALANCE = 250;
 
-    // Sirf mobile number se judi fields (DEVELOPER, BUY, key_expiry bilkul nahi dikhengi)
-    const MOBILE_FIELDS = [
-      { key: "MOBILE", label: "Mobile Number" },
-      { key: "NAME", label: "Full Name" },
-      { key: "FNAME", label: "Father / Guardian Name" },
-      { key: "CIRCLE", label: "Telecom Circle" },
-      { key: "ALT", label: "Alternate Number" },
-      { key: "EMAIL", label: "Email Address" },
-      { key: "PINCODE", label: "Pincode" },
-      { key: "ID", label: "Reference ID" },
-      { key: "ADDRESS", label: "Address", fullSpan: true }
-    ];
+    const DEFAULT_STATE = {
+      route: "overview",
+      wallet: {
+        balance: INITIAL_BALANCE,
+        totalCredits: INITIAL_BALANCE,
+        totalCharges: 0,
+        totalRefunds: 0
+      },
+      stats: {
+        totalSearches: 0,
+        successfulRequests: 0,
+        failedRequests: 0
+      },
+      transactions: [],
+      searchHistory: [],
+      prefs: {
+        sound: false,
+        reducedMotion: false,
+        notifications: true,
+        compactTable: false
+      },
+      txSortDesc: true,
+      historySortDesc: true
+    };
 
-    const form = document.getElementById("lookupForm");
-    const mobileInput = document.getElementById("mobileInput");
-    const digitCounter = document.getElementById("digitCounter");
-    const validationMsg = document.getElementById("validationMsg");
-    const searchBtn = document.getElementById("searchBtn");
-    const btnLabel = document.getElementById("btnLabel");
-    const resultsSection = document.getElementById("resultsSection");
-
-    let activeController = null;
-
-    function updateCounter() {
-      const cleaned = mobileInput.value.replace(/\D/g, "").slice(0, 10);
-      if (mobileInput.value !== cleaned) {
-        mobileInput.value = cleaned;
-      }
-      digitCounter.textContent = `${cleaned.length}/10`;
-      digitCounter.classList.toggle("valid", cleaned.length === 10);
-      if (cleaned.length > 0) {
-        validationMsg.textContent = "";
-      }
-    }
-
-    mobileInput.addEventListener("input", updateCounter);
-
-    function setLoading(isLoading, number = "") {
-      searchBtn.disabled = isLoading;
-      mobileInput.disabled = isLoading;
-      btnLabel.textContent = isLoading ? "Searching..." : "Search Number";
-
-      if (isLoading) {
-        resultsSection.innerHTML = `
-          <div class="state-card">
-            <div class="spinner"></div>
-            <div class="not-found-title">Fetching Details for ${escapeHtml(number)}</div>
-            <p class="not-found-sub">Server se response ka intezar hai (maximum 15 seconds)...</p>
-          </div>
-        `;
+    function safeLoadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          wallet: { ...DEFAULT_STATE.wallet, ...(parsed.wallet || {}) },
+          stats: { ...DEFAULT_STATE.stats, ...(parsed.stats || {}) },
+          prefs: { ...DEFAULT_STATE.prefs, ...(parsed.prefs || {}) },
+          transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+          searchHistory: Array.isArray(parsed.searchHistory) ? parsed.searchHistory : []
+        };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
       }
     }
 
-    function renderNotFound(reason = "details not found") {
-      resultsSection.innerHTML = `
-        <div class="state-card" role="status">
-          <div class="not-found-badge">!</div>
-          <h2 class="not-found-title">details not found</h2>
-          <p class="not-found-sub">${escapeHtml(reason)}</p>
-        </div>
-      `;
+    let state = safeLoadState();
+    let isProcessingCharge = false;
+    let activityChart = null;
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        showToast("warning", "Local storage quota reached; changes stay in memory.");
+      }
     }
 
-    function escapeHtml(value) {
-      return String(value ?? "")
+    function formatINR(amount) {
+      return "₹" + Number(amount || 0).toLocaleString("en-IN");
+    }
+
+    function nowISO() {
+      return new Date().toISOString();
+    }
+
+    function formatDateTime(iso) {
+      const d = new Date(iso);
+      return d.toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    function genId(prefix) {
+      return `${prefix}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    }
+
+    function playTone(type = "info") {
+      if (!state.prefs.sound) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = type === "error" ? 240 : type === "success" ? 660 : 480;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.12);
+      } catch { /* ignore audio blocks */ }
+    }
+
+    function showToast(type, message) {
+      if (!state.prefs.notifications && type !== "error") return;
+      const stack = document.getElementById("toastStack");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      const iconName = type === "success" ? "check-circle-2" : type === "error" ? "x-circle" : type === "warning" ? "alert-triangle" : "info";
+      el.innerHTML = `<i data-lucide="${iconName}" style="width:17px;height:17px;flex-shrink:0;margin-top:1px;"></i><div style="flex:1;">${escapeHtml(message)}</div>`;
+      stack.appendChild(el);
+      lucide.createIcons({ nodes: [el] });
+      playTone(type);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(6px)";
+        setTimeout(() => el.remove(), 220);
+      }, 3600);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+        .replace(/"/g, "&quot;");
     }
 
-    function renderRecords(results, queryNum) {
-      const count = results.length;
-      const multiClass = count >= 2 ? "multi-col" : "";
+    function validatePlate(raw) {
+      const cleaned = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+      if (!cleaned) return { ok: false, error: "Please enter a vehicle registration number." };
+      if (!/^[A-Z]{2}[0-9]{1,2}[A-Z]{0,3}[0-9]{1,4}$/.test(cleaned) || cleaned.length < 6) {
+        return { ok: false, error: "Invalid format. Example: GJ01AB1234" };
+      }
+      return { ok: true, value: cleaned };
+    }
 
-      const cardsHtml = results.map((item, idx) => {
-        const record = item && typeof item === "object" ? item : {};
-        const displayName = record.NAME && String(record.NAME).trim()
-          ? String(record.NAME).trim()
-          : "Subscriber Record";
-        const displayMobile = record.MOBILE && String(record.MOBILE).trim()
-          ? String(record.MOBILE).trim()
-          : queryNum;
+    function copyText(text, label = "Copied") {
+      if (!navigator.clipboard) {
+        showToast("info", text);
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => showToast("success", `${label}: ${text}`)).catch(() => showToast("info", text));
+    }
 
-        const fieldsHtml = MOBILE_FIELDS.map((field) => {
-          const rawVal = record[field.key];
-          const hasVal = rawVal !== undefined && rawVal !== null && String(rawVal).trim() !== "";
-          const textVal = hasVal ? String(rawVal).trim() : "Not available";
-          const spanClass = field.fullSpan ? "full-span" : "";
-          const emptyClass = hasVal ? "" : "empty-val";
+    /* Navigation */
+    function setRoute(route) {
+      const validRoutes = [
+        "overview", "rc-search", "vehicle-status", "challan-check", "fitness-check",
+        "wallet", "transactions", "search-history", "receipts", "settings"
+      ];
+      state.route = validRoutes.includes(route) ? route : "overview";
+      persistState();
 
-          return `
-            <div class="info-box ${spanClass}">
-              <div class="info-label-row">
-                <span class="info-label">${escapeHtml(field.label)}</span>
-                ${
-                  hasVal
-                    ? `<button type="button" class="copy-mini-btn" data-copy="${escapeHtml(textVal)}">Copy</button>`
-                    : ""
-                }
+      document.querySelectorAll(".view-section").forEach((sec) => {
+        sec.classList.toggle("active", sec.id === `view-${state.route}`);
+      });
+
+      document.querySelectorAll("#sidebarNav .nav-item").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.route === state.route);
+      });
+
+      document.querySelectorAll(".mobile-bottom-nav button").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.route === state.route);
+      });
+
+      closeSidebar();
+      if (state.route === "receipts") renderReceiptSelector();
+    }
+
+    function openSidebar() {
+      document.getElementById("sidebar").classList.add("open");
+      document.getElementById("sidebarBackdrop").classList.add("open");
+    }
+
+    function closeSidebar() {
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sidebarBackdrop").classList.remove("open");
+    }
+
+    /* Modals */
+    function openGenericModal(title, bodyHtml, buttons = []) {
+      document.getElementById("genericModalTitle").textContent = title;
+      document.getElementById("genericModalBody").innerHTML = bodyHtml;
+      const footer = document.getElementById("genericModalFooter");
+      footer.innerHTML = "";
+      buttons.forEach((b) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = b.className || "btn btn-secondary";
+        btn.textContent = b.label;
+        btn.addEventListener("click", () => {
+          closeGenericModal();
+          if (typeof b.onClick === "function") b.onClick();
+        });
+        footer.appendChild(btn);
+      });
+      document.getElementById("genericModal").classList.add("open");
+    }
+
+    function closeGenericModal() {
+      document.getElementById("genericModal").classList.remove("open");
+    }
+
+    function openAddBalanceModal(defaultAmt = 500) {
+      document.getElementById("topupAmountInput").value = defaultAmt;
+      document.getElementById("addBalanceModal").classList.add("open");
+    }
+
+    function closeAddBalanceModal() {
+      document.getElementById("addBalanceModal").classList.remove("open");
+    }
+
+    /* Wallet & Transactions */
+    function recordTransaction({ type, description, amount, status = "SIMULATED", delta }) {
+      const prevBal = state.wallet.balance;
+      const nextBal = Math.max(0, prevBal + delta);
+      state.wallet.balance = nextBal;
+      if (type === "Demo Top-up") state.wallet.totalCredits += amount;
+      if (type === "RC Service Charge") state.wallet.totalCharges += amount;
+      if (type === "Demo Refund") state.wallet.totalRefunds += amount;
+
+      const tx = {
+        id: genId("TX"),
+        receiptNo: genId("RCPT"),
+        timestamp: nowISO(),
+        type,
+        description,
+        amount,
+        prevBalance: prevBal,
+        updatedBalance: nextBal,
+        status,
+        refunded: false
+      };
+      state.transactions.unshift(tx);
+      if (type === "Demo Top-up" || type === "Demo Refund") {
+        state.stats.successfulRequests += 1;
+      }
+      persistState();
+      renderAll();
+      return tx;
+    }
+
+    function refundTransaction(txId) {
+      const tx = state.transactions.find((t) => t.id === txId);
+      if (!tx || tx.type !== "RC Service Charge" || tx.refunded) return;
+      tx.refunded = true;
+      tx.status = "REFUNDED";
+      recordTransaction({
+        type: "Demo Refund",
+        description: `Simulated refund for ${tx.id}`,
+        amount: tx.amount,
+        status: "SIMULATED",
+        delta: tx.amount
+      });
+      showToast("success", `Simulated refund of ${formatINR(tx.amount)} credited.`);
+    }
+
+    function addSearchHistory({ plate, category, outcome, charge, txRef }) {
+      state.searchHistory.unshift({
+        id: genId("SRCH"),
+        plate,
+        timestamp: nowISO(),
+        category,
+        outcome,
+        charge,
+        txRef: txRef || "N/A"
+      });
+      state.stats.totalSearches += 1;
+      if (outcome === "DEMO FAILED") state.stats.failedRequests += 1;
+      persistState();
+      renderAll();
+    }
+
+    /* RC Search Simulation (₹50 Charge + Mandatory Simulated Error) */
+    const FAILURE_MESSAGES = [
+      { title: "DEMO VERIFICATION FAILED", desc: "Vehicle record unavailable in the simulated environment." },
+      { title: "RECORD UNAVAILABLE", desc: "Demo server synchronization error while preparing simulation output." },
+      { title: "VERIFICATION COULD NOT BE COMPLETED", desc: "Vehicle details are not available in this demonstration." },
+      { title: "REQUEST COULD NOT BE PROCESSED", desc: "Simulated lookup returned no matching demo entry." }
+    ];
+
+    function handleRcSearchSubmit(e) {
+      e.preventDefault();
+      if (isProcessingCharge) return;
+
+      const input = document.getElementById("rcPlateInput");
+      const valMsg = document.getElementById("rcValidationMsg");
+      const check = validatePlate(input.value);
+      input.value = check.value || input.value.trim().toUpperCase();
+
+      if (!check.ok) {
+        valMsg.textContent = check.error;
+        showToast("warning", check.error);
+        return;
+      }
+      valMsg.textContent = "";
+
+      if (state.wallet.balance < RC_CHARGE) {
+        showToast("error", `Insufficient demo balance. Required: ${formatINR(RC_CHARGE)}.`);
+        openGenericModal(
+          "Insufficient Demo Balance",
+          `<p>Your current demo wallet balance is <strong class="mono">${formatINR(state.wallet.balance)}</strong>, but an RC lookup requires <strong class="mono">${formatINR(RC_CHARGE)}</strong>.</p>`,
+          [
+            { label: "Close", className: "btn btn-secondary" },
+            { label: "Add Balance", className: "btn btn-emerald", onClick: () => openAddBalanceModal(500) }
+          ]
+        );
+        return;
+      }
+
+      openGenericModal(
+        "Confirm Simulated RC Deduction",
+        `<p>Vehicle: <strong class="mono">${escapeHtml(check.value)}</strong></p>
+         <p style="margin-top:8px;">This will deduct <strong class="mono" style="color:var(--accent-gold);">₹50</strong> once from your <strong>DEMO wallet</strong>. No live RTO server is contacted.</p>`,
+        [
+          { label: "Cancel", className: "btn btn-secondary" },
+          { label: "Confirm & Deduct ₹50", className: "btn btn-primary", onClick: () => executeRcSimulation(check.value) }
+        ]
+      );
+    }
+
+    function executeRcSimulation(plate) {
+      if (isProcessingCharge) return;
+      isProcessingCharge = true;
+      const submitBtn = document.getElementById("rcSubmitBtn");
+      submitBtn.disabled = true;
+
+      const feedback = document.getElementById("rcSearchFeedback");
+      feedback.innerHTML = `<div class="loading-box"><div class="spinner"></div><div><strong>Running Demo Simulation...</strong><div style="font-size:12px;color:var(--text-secondary);">Client-side verification for ${escapeHtml(plate)}</div></div></div>`;
+
+      setTimeout(() => {
+        const chargeTx = recordTransaction({
+          type: "RC Service Charge",
+          description: `Simulated RC lookup for ${plate}`,
+          amount: RC_CHARGE,
+          status: "SIMULATED",
+          delta: -RC_CHARGE
+        });
+
+        const fail = FAILURE_MESSAGES[Math.floor(Math.random() * FAILURE_MESSAGES.length)];
+        const traceId = genId("SIM");
+
+        addSearchHistory({
+          plate,
+          category: "RC Search",
+          outcome: "DEMO FAILED",
+          charge: RC_CHARGE,
+          txRef: chargeTx.id
+        });
+
+        feedback.innerHTML = `
+          <div class="sim-error-panel" role="alert">
+            <div class="sim-error-header">
+              <div class="sim-error-title">${escapeHtml(fail.title)}</div>
+              <span class="sim-error-badge"><i data-lucide="alert-octagon" style="width:13px;height:13px;"></i>Simulated Error</span>
+            </div>
+            <p class="sim-error-desc">${escapeHtml(fail.desc)}</p>
+            <div class="sim-meta-grid">
+              <div class="sim-meta-item"><span>Registration</span><strong class="mono">${escapeHtml(plate)}</strong></div>
+              <div class="sim-meta-item"><span>Trace ID</span><strong class="mono">${escapeHtml(traceId)}</strong></div>
+              <div class="sim-meta-item"><span>Wallet Charge</span><strong class="mono">₹50 (TX: ${escapeHtml(chargeTx.id)})</strong></div>
+              <div class="sim-meta-item"><span>Environment</span><strong>No Live RTO</strong></div>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px;">
+              <button class="btn btn-secondary btn-sm" id="refundLastRcBtn" data-tx="${escapeHtml(chargeTx.id)}" type="button">
+                <i data-lucide="rotate-ccw"></i>Simulate ₹50 Refund
+              </button>
+              <button class="btn btn-secondary btn-sm" data-goto="receipts" type="button">View Demo Receipt</button>
+            </div>
+          </div>
+        `;
+        lucide.createIcons({ nodes: [feedback] });
+
+        const refundBtn = document.getElementById("refundLastRcBtn");
+        if (refundBtn) {
+          refundBtn.addEventListener("click", () => {
+            refundTransaction(refundBtn.dataset.tx);
+            refundBtn.disabled = true;
+            refundBtn.textContent = "Refunded (Demo)";
+          });
+        }
+
+        showToast("error", `${fail.title} for ${plate} (Demo ₹50 charged).`);
+        isProcessingCharge = false;
+        submitBtn.disabled = false;
+      }, 950);
+    }
+
+    /* Secondary Demo Modules */
+    function runSecondarySimulation({ formId, inputId, msgId, outId, category, outcomes, disclaimer }) {
+      const form = document.getElementById(formId);
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById(inputId);
+        const msg = document.getElementById(msgId);
+        const out = document.getElementById(outId);
+        const check = validatePlate(input.value);
+        input.value = check.value || input.value.trim().toUpperCase();
+        if (!check.ok) {
+          msg.textContent = check.error;
+          return;
+        }
+        msg.textContent = "";
+        out.innerHTML = `<div class="loading-box"><div class="spinner"></div><span>Simulating ${escapeHtml(category)}...</span></div>`;
+        setTimeout(() => {
+          const picked = outcomes[Math.floor(Math.random() * outcomes.length)];
+          addSearchHistory({ plate: check.value, category, outcome: "DEMO RESULT", charge: 0, txRef: "DEMO-FREE" });
+          out.innerHTML = `
+            <div class="sim-error-panel" style="border-color:rgba(245,158,11,0.45);background:rgba(120,53,15,0.22);">
+              <div class="sim-error-header">
+                <strong style="font-size:16px;color:#fef3c7;">${escapeHtml(picked)}</strong>
+                <span class="badge badge-amber">DEMO RESULT</span>
               </div>
-              <div class="info-value ${emptyClass}">${escapeHtml(textVal)}</div>
+              <p style="font-size:13px;color:#fde68a;">Vehicle: <strong class="mono">${escapeHtml(check.value)}</strong> • ${escapeHtml(disclaimer)}</p>
             </div>
           `;
-        }).join("");
+        }, 650);
+      });
+    }
 
-        return `
-          <article class="record-card" style="animation-delay: ${idx * 65}ms">
-            <div class="card-top">
-              <div>
-                <span class="record-index">RECORD #${idx + 1}</span>
-                <h3 class="holder-name">${escapeHtml(displa
+    /* Receipts & PDF */
+    function renderReceiptSelector() {
+      const sel = document.getElementById("receiptTxSelect");
+      if (!state.transactions.length) {
+        sel.innerHTML = `<option value="">No transactions yet</option>`;
+        updateReceiptPreview(null);
+        return;
+      }
+      sel.innerHTML = state.transactions.map((t) => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.id)} — ${escapeHtml(t.type)} (${formatINR(t.amount)})</option>`).join("");
+      updateReceiptPreview(state.transactions[0]);
+    }
+
+    function updateReceiptPreview(tx) {
+      if (!tx) {
+        ["rcptNumber", "rcptDate", "rcptTxId", "rcptService", "rcptAmount", "rcptStatus", "rcptPrevBal", "rcptNewBal"].forEach((id) => {
+          document.getElementById(id).textContent = "--";
+        });
+        return;
+      }
+      document.getElementById("rcptNumber").textContent = tx.receiptNo;
+      document.getElementById("rcptDate").textContent = formatDateTime(tx.timestamp);
+      document.getElementById("rcptTxId").textContent = tx.id;
+      document.getElementById("rcptService").textContent = tx.description;
+      document.getElementById("rcptAmount").textContent = formatINR(tx.amount);
+      document.getElementById("rcptStatus").textContent = tx.status;
+      document.getElementById("rcptPrevBal").textContent = formatINR(tx.prevBalance);
+      document.getElementById("rcptNewBal").textContent = formatINR(tx.updatedBalance);
+    }
+
+    function downloadReceiptPdf() {
+      const txId = document.getElementById("receiptTxSelect").value;
+      const tx = state.transactions.find((t) => t.id === txId) || state.transactions[0];
+      if (!tx || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast("warning", "No demo transaction available for PDF export.");
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFontSize(16);
+      doc.text("RC DOCUMENT PORTAL (DEMO)", 16, 22);
+      doc.setFontSize(11);
+      doc.setTextColor(180, 83, 9);
+      doc.text("DEMO RECEIPT – NOT VALID AS PROOF OF PAYMENT.", 16, 31);
+      doc.setTextColor(20, 20, 20);
+      const lines = [
+        `Receipt Number: ${tx.receiptNo}`,
+        `Transaction ID: ${tx.id}`,
+        `Date & Time: ${formatDateTime(tx.timestamp)}`,
+        `Type: ${tx.type}`,
+        `Description: ${tx.description}`,
+        `Amount: INR ${tx.amount}`,
+        `Previous Balance: INR ${tx.prevBalance}`,
+        `Updated Balance: INR ${tx.updatedBalance}`,
+        `Payment Method: Demo Wallet`,
+        `Status: ${tx.status}`
+      ];
+      lines.forEach((line, i) => doc.text(line, 16, 48 + i * 9));
+      doc.save(`${tx.receiptNo}.pdf`);
+      showToast("success", `Downloaded ${tx.receiptNo}.pdf`);
+    }
+
+    /* Rendering */
+    function renderStatsAndWallet() {
+      const balStr = formatINR(state.wallet.balance);
+      document.getElementById("headerBalanceText").textContent = balStr;
+      document.getElementById("statWalletBalance").textContent = balStr;
+      document.getElementById("walletCurrentBalance").textContent = balStr;
+      document.getElementById("walletTotalCredits").textContent = formatINR(state.wallet.totalCredits);
+      document.getElementById("walletTotalCharges").textContent = formatINR(state.wallet.totalCharges);
+      document.getElementById("walletTotalRefunds").textContent = formatINR(state.wallet.totalRefunds);
+
+      document.getElementById("statTotalSearches").textContent = state.stats.totalSearches;
+      document.getElementById("statSuccessRequests").textContent = state.stats.successfulRequests;
+      document.getElementById("statFailedRequests").textContent = state.stats.failedRequests;
+      document.getElementById("statTotalTransactions").textContent = state.transactions.length;
+    }
+
+    function renderOverviewLists() {
+      const actEl = document.getElementById("overviewRecentActivity");
+      const recentSearch = state.searchHistory.slice(0, 4);
+      actEl.innerHTML = recentSearch.length
+        ? recentSearch.map((h) => `<div class="activity-row"><div class="activity-main"><strong class="mono">${escapeHtml(h.plate)} • ${escapeHtml(h.category)}</strong><span>${escapeHtml(formatDateTime(h.timestamp))}</span></div><span class="badge ${h.outcome === "DEMO FAILED" ? "badge-crimson" : "badge-amber"}">${escapeHtml(h.outcome)}</span></div>`).join("")
+        : `<div class="empty-state">No simulated searches yet.</div>`;
+
+      const txEl = document.getElementById("overviewRecentTx");
+      const recentTx = state.transactions.slice(0, 4);
+      txEl.innerHTML = recentTx.length
+        ? recentTx.map((t) => `<div class="activity-row"><div class="activity-main"><strong>${escapeHtml(t.type)}</strong><span class="mono">${escapeHtml(t.id)}</span></div><strong class="mono" style="color:${t.type === "RC Service Charge" ? "#fca5a5" : "#6ee7b7"};">${t.type === "RC Service Charge" ? "-" : "+"}${formatINR(t.amount)}</strong></div>`).join("")
+        : `<div class="empty-state">No transactions yet.</div>`;
+    }
+
+    function renderTransactionsTable() {
+      const q = document.getElementById("txSearchInput").value.trim().toLowerCase();
+      const typeF = document.getElementById("txTypeFilter").value;
+      const statusF = document.getElementById("txStatusFilter").value;
+
+      let list = state.transactions.filter((t) => {
+        if (typeF !== "ALL" && t.type !== typeF) return false;
+        if (statusF !== "ALL" && t.status !== statusF) return false;
+        if (q && !`${t.id} ${t.description} ${t.type}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      list.sort((a, b) => state.txSortDesc ? b.timestamp.localeCompare(a.timestamp) : a.timestamp.localeCompare(b.timestamp));
+
+      const tbody = document.getElementById("transactionsTbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state">No matching demo transactions.</div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((t) => `
+        <tr>
+          <td class="mono">${escapeHtml(t.id)}</td>
+          <td class="mono">${escapeHtml(formatDateTime(t.timestamp))}</td>
+          <td>${escapeHtml(t.type)}</td>
+          <td>${escapeHtml(t.description)}</td>
+          <td class="mono"><strong>${formatINR(t.amount)}</strong></td>
+          <td class="mono">${formatINR(t.prevBalance)}</td>
+          <td class="mono">${formatINR(t.updatedBalance)}</td>
+          <td><span class="badge ${t.status === "REFUNDED" ? "badge-amber" : "badge-cyan"}">${escapeHtml(t.status)}</span></td>
+          <td style="display:flex;gap:6px;">
+            <button class="btn btn-secondary btn-sm" data-copy-tx="${escapeHtml(t.id)}" type="button">Copy</button>
+            <button class="btn btn-secondary btn-sm" data-view-tx="${escapeHtml(t.id)}" type="button">Details</button>
+            ${t.type === "RC Service Charge" && !t.refunded ? `<button class="btn btn-secondary btn-sm" data-refund-tx="${escapeHtml(t.id)}" type="button">Refund</button>` : ""}
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderHistoryTable() {
+      const q = document.getElementById("historyPlateSearch").value.trim().toUpperCase();
+      const catF = document.getElementById("historyCategoryFilter").value;
+      const stF = document.getElementById("historyStatusFilter").value;
+
+      let list = state.searchHistory.filter((h) => {
+        if (catF !== "ALL" && h.category !== catF) return false;
+        if (stF !== "ALL" && h.outcome !== stF) return false;
+        if (q && !h.plate.includes(q)) return false;
+        return true;
+      });
+      list.sort((a, b) => state.historySortDesc ? b.timestamp.localeCompare(a.timestamp) : a.timestamp.localeCompare(b.timestamp));
+
+      const tbody = document.getElementById("historyTbody");
+      if (!list.length) {
+        tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state">No search history entries.</div></td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map((h) => `
+        <tr>
+          <td class="mono"><strong>${escapeHtml(h.plate)}</strong></td>
+          <td class="mono">${escapeHtml(formatDateTime(h.timestamp))}</td>
+          <td>${escapeHtml(h.category)}</td>
+          <td><span class="badge ${h.outcome === "DEMO FAILED" ? "badge-crimson" : "badge-amber"}">${escapeHtml(h.outcome)}</span></td>
+          <td class="mono">${formatINR(h.charge)}</td>
+          <td class="mono">${escapeHtml(h.txRef)}</td>
+          <td><button class="btn btn-secondary btn-sm" data-copy-plate="${escapeHtml(h.plate)}" type="button">Copy</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderChart() {
+      const ctx = document.getElementById("activityChart");
+      if (!ctx || !window.Chart) return;
+      const dataVals = [
+        state.stats.totalSearches,
+        state.stats.successfulRequests,
+        state.stats.failedRequests,
+        state.transactions.length
+      ];
+      if (!activityChart) {
+        activityChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Searches", "Credits/Refunds", "Failed Demo", "Transactions"],
+            datasets: [{
+              label: "Session Count",
+              data: dataVals,
+              backgroundColor: ["#22d3ee", "#10b981", "#ef4444", "#eab308"],
+              borderRadius: 8
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+              y: { beginAtZero: true, ticks: { color: "#94a3b8", precision: 0 }, grid: { color: "rgba(148,163,184,0.12)" } }
+            }
+          }
+        });
+      } else {
+        activityChart.data.datasets[0].data = dataVals;
+        activityChart.update();
+      }
+    }
+
+    function applyPrefs() {
+      document.body.classList.toggle("reduced-motion", !!state.prefs.reducedMotion);
+      document.body.classList.toggle("compact-mode", !!state.prefs.compactTable);
+      document.getElementById("prefSound").checked = !!state.prefs.sound;
+      document.getElementById("prefReducedMotion").checked = !!state.prefs.reducedMotion;
+      document.getElementById("prefNotifications").checked = !!state.prefs.notifications;
+      document.getElementById("prefCompactTable").checked = !!state.prefs.compactTable;
+    }
+
+    function renderAll() {
+      renderStatsAndWallet();
+      renderOverviewLists();
+      renderTransactionsTable();
+      renderHistoryTable();
+      renderChart();
+      applyPrefs();
+    }
+
+    /* Reset Handlers */
+    function performReset(action) {
+      if (action === "wallet") {
+        state.wallet = { balance: INITIAL_BALANCE, totalCredits: INITIAL_BALANCE, totalCharges: 0, totalRefunds: 0 };
+      } else if (action === "transactions") {
+        state.transactions = [];
+      } else if (action === "history") {
+        state.searchHistory = [];
+      } else if (action === "stats") {
+        state.stats = { totalSearches: 0, successfulRequests: 0, failedRequests: 0 };
+      } else if (action === "all") {
+        localStorage.removeItem(STORAGE_KEY);
+        state = structuredClone(DEFAULT_STATE);
+      }
+      persistState();
+      renderAll();
+      renderReceiptSelector();
+      showToast("info", "Demo state updated.");
+    }
+
+    /* Clock */
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("currentDateText").textContent = now.toLocaleDateString("en-IN", {
+        weekday: "short", day: "2-digit", month: "short", year: "numeric"
+      });
+      document.getElementById("liveClockText").textContent = now.toLocaleTimeString("en-IN", { hour12: false });
+    }
+
+    /* Event Binding & Initialization */
+    function bindEvents() {
+      document.querySelectorAll("[data-route]").forEach((el) => el.addEventListener("click", () => setRoute(el.dataset.route)));
+      document.querySelectorAll("[data-goto]").forEach((el) => el.addEventListener("click", () => setRoute(el.dataset.goto)));
+
+      document.getElementById("toggleSidebarBtn").addEventListener("click", openSidebar);
+      document.getElementById("closeSidebarBtn").addEventListener("click", closeSidebar);
+      document.getElementById("sidebarBackdrop").addEventListener("click", closeSidebar);
+
+      ["openAddBalanceBtn", "overviewTopupBtn", "rcSearchTopupBtn", "walletAddBtn", "headerWalletBtn"].forEach((id) => {
+        document.getElementById(id).addEventListener("click", () => openAddBalanceModal(500));
+      });
+
+      document.getElementById("closeAddBalanceBtn").addEventListener("click", closeAddBalanceModal);
+      document.getElementById("cancelAddBalanceBtn").addEventListener("click", closeAddBalanceModal);
+
+      document.getElementById("presetGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest(".preset-btn");
+        if (!btn) return;
+        document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const amt = btn.dataset.amt;
+        const inp = document.getElementById("topupAmountInput");
+        if (amt !== "custom") inp.value = amt;
+        inp.focus();
+      });
+
+      document.getElementById("simulateTopupBtn").addEventListener("click", () => {
+        const amt = Number(document.getElementById("topupAmountInput").value);
+        if (!Number.isFinite(amt) || amt <= 0 || amt > 50000) {
+          showToast("warning", "Enter a valid demo amount between ₹1 and ₹50,000.");
+          return;
+        }
+        closeAddBalanceModal();
+        openGenericModal(
+          "Confirm Demo Top-Up",
+          `<p>Add <strong class="mono" style="color:var(--accent-emerald);">${formatINR(amt)}</strong> to your local <strong>DEMO wallet</strong>?</p>`,
+          [
+            { label: "Cancel", className: "btn btn-secondary" },
+            {
+              label: "Simulate Top-Up",
+              className: "btn btn-emerald",
+              onClick: () => {
+                recordTransaction({
+                  type: "Demo Top-up",
+                  description: "Simulated wallet top-up (non-payable)",
+                  amount: amt,
+                  status: "SIMULATED",
+                  delta: amt
+                });
+                showToast("success", `Added ${formatINR(amt)} to demo wallet.`);
+              }
+            }
+          ]
+        );
+      });
+
+      document.getElementById("closeGenericModalBtn").addEventListener("click", closeGenericModal);
+      document.getElementById("notificationsBtn").addEventListener("click", () => {
+        document.getElementById("notifDot").style.display = "none";
+        showToast("info", "Demo Environment: No live RTO or payment notifications.");
+      });
+
+      // Plate auto-uppercase
+      ["rcPlateInput", "statusPlateInput", "challanPlateInput", "fitnessPlateInput"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", (e) => {
+          e.target.value = e.target.value.toUpperCase();
+        });
+      });
+
+      document.getElementById("rcClearBtn").addEventListener("click", () => {
+        document.getElementById("rcPlateInput").value = "";
+        document.getElementById("rcValidationMsg").textContent = "";
+        document.getElementById("rcSearchFeedback").innerHTML = "";
+      });
+      document.getElementById("rcSearchForm").addEventListener("submit", handleRcSearchSubmit);
+
+      runSecondarySimulation({
+        formId: "statusForm", inputId: "statusPlateInput", msgId: "statusValidationMsg", outId: "statusResultArea",
+        category: "Vehicle Status", outcomes: ["Information unavailable", "Verification pending", "Demo request failed"],
+        disclaimer: "Simulated status only; not actual vehicle status."
+      });
+      runSecondarySimulation({
+        formId: "challanForm", inputId: "challanPlateInput", msgId: "challanValidationMsg", outId: "challanResultArea",
+        category: "Challan Check", outcomes: ["No demo record available", "Verification unavailable", "Simulated request failed"],
+        disclaimer: "No actual traffic challan database accessed."
+      });
+      runSecondarySimulation({
+        formId: "fitnessForm", inputId: "fitnessPlateInput", msgId: "fitnessValidationMsg", outId: "fitnessResultArea",
+        category: "Fitness Check", outcomes: ["Fitness details unavailable in demo mode", "Verification could not be completed", "Simulated server synchronization error"],
+        disclaimer: "No real fitness records or dates generated."
+      });
+
+      // Table filters & delegation
+      ["txSearchInput", "txTypeFilter", "txStatusFilter"].forEach((id) => document.getElementById(id).addEventListener("input", renderTransactionsTable));
+      document.getElementById("txSortBtn").addEventListener("click", () => { state.txSortDesc = !state.txSortDesc; renderTransactionsTable(); });
+
+      document.getElementById("transactionsTbody").addEventListener("click", (e) => {
+        const copyId = e.target.closest("[data-copy-tx]")?.dataset.copyTx;
+        const viewId = e.target.closest("[data-view-tx]")?.dataset.viewTx;
+        const refId = e.target.closest("[data-refund-tx]")?.dataset.refundTx;
+        if (copyId) copyText(copyId, "Transaction ID");
+        if (refId) refundTransaction(refId);
+        if (viewId) {
+          const tx = state.transactions.find((t) => t.id === viewId);
+          if (tx) {
+            openGenericModal("Transaction Details", `<pre class="mono" style="white-space:pre-wrap;color:#e2e8f0;">${escapeHtml(JSON.stringify(tx, null, 2))}</pre>`, [{ label: "Close", className: "btn btn-secondary" }]);
+          }
+        }
+      });
+
+      ["historyPlateSearch", "historyCategoryFilter", "historyStatusFilter"].forEach((id) => document.getElementById(id).addEventListener("input", renderHistoryTable));
+      document.getElementById("historySortBtn").addEventListener("click", () => { state.historySortDesc = !state.historySortDesc; renderHistoryTable(); });
+      document.getElementById("historyTbody").addEventListener("click", (e) => {
+        const plate = e.target.closest("[data-copy-plate]")?.dataset.copyPlate;
+        if (plate) copyText(plate, "Registration No");
+      });
+      document.getElementById("clearHistoryBtn").addEventListener("click", () => {
+        openGenericModal("Clear Search History", "<p>Remove all simulated search history entries?</p>", [
+          { label: "Cancel", className: "btn btn-secondary" },
+          { label: "Clear", className: "btn btn-danger-outline", onClick: () => performReset("history") }
+        ]);
+      });
+
+      // Receipts
+      document.getElementById("receiptTxSelect").addEventListener("change", (e) => {
+        const tx = state.transactions.find((t) => t.id === e.target.value);
+        updateReceiptPreview(tx || null);
+      });
+      document.getElementById("copyReceiptNumBtn").addEventListener("click", () => copyText(document.getElementById("rcptNumber").textContent, "Receipt #"));
+      document.getElementById("printReceiptBtn").addEventListener("click", () => window.print());
+      document.getElementById("downloadReceiptPdfBtn").addEventListener("click", downloadReceiptPdf);
+
+      // Settings
+      const bindPref = (id, key) => document.getElementById(id).addEventListener("change", (e) => {
+        state.prefs[key] = e.target.checked;
+        persistState();
+        applyPrefs();
+      });
+      bindPref("prefSound", "sound");
+      bindPref("prefReducedMotion", "reducedMotion");
+      bindPref("prefNotifications", "notifications");
+      bindPref("prefCompactTable", "compactTable");
+
+      document.querySelectorAll("[data-reset-action]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const action = btn.dataset.resetAction;
+          openGenericModal("Confirm Reset", `<p>Proceed with demo reset action: <strong>${escapeHtml(action)}</strong>?</p>`, [
+            { label: "Cancel", className: "btn btn-secondary" },
+            { label: "Confirm", className: "btn btn-danger-outline", onClick: () => performReset(action) }
+          ]);
+        });
+      });
+    }
+
+    function init() {
+      lucide.createIcons();
+      updateClock();
+      setInterval(updateClock, 1000);
+      bindEvents();
+      setRoute(state.route);
+      renderAll();
+      renderReceiptSelector();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
